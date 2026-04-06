@@ -12,10 +12,10 @@ flowchart TD
 
     subgraph CHAIN["🔗 4단계 프롬프트 체이닝"]
         direction TB
-        S1["**1단계** · analyzeBook\n🤖 GPT-4o\n───────────────\n장르 · 분위기 · 테마 · 시각스타일"]
-        S2["**2단계** · generateSummary\n🤖 GPT-4o\n───────────────\n마케팅 문구 5개"]
-        S3["**3단계** · generateImagePrompt\n🤖 GPT-4o\n───────────────\n영문 이미지 프롬프트"]
-        S4["**4단계** · generateImage\n✨ Gemini\n───────────────\nBase64 이미지"]
+        S1["1단계 · analyzeBook\n🤖 GPT-4o\n장르 · 분위기 · 테마 · 시각스타일"]
+        S2["2단계 · generateSummary\n🤖 GPT-4o\n마케팅 문구 5개"]
+        S3["3단계 · generateImagePrompt\n🤖 GPT-4o\n영문 이미지 프롬프트"]
+        S4["4단계 · generateImage\n✨ Gemini\nBase64 이미지"]
 
         S1 --> S2
         S2 --> S3

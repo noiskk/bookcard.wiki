@@ -15,29 +15,25 @@ sequenceDiagram
     participant SC   as SecurityContext
     participant Ctrl as Controller
 
-    rect rgb(235, 251, 238)
-        Note over C,R: 로그인 — 토큰 발급
-        C->>+R: POST /api/auth/login
-        Note over R: BCrypt 검증 → JWT 생성 (24h, HS256)
-        R-->>-C: { token }
-        Note over C: localStorage 저장
-    end
+    Note over C,R: ── 로그인 · 토큰 발급 ──
+    C->>+R: POST /api/auth/login
+    Note over R: BCrypt 검증 → JWT 생성 (24h, HS256)
+    R-->>-C: { token }
+    Note over C: localStorage 저장
 
-    rect rgb(219, 228, 255)
-        Note over C,Ctrl: 인증 필요 요청
-        C->>+F: Authorization: Bearer {token}
-        F->>F: 이메일 추출
-        F->>+R: findByEmail()
-        R-->>-F: UserDetails
-        F->>F: 서명 검증 + 만료 확인
+    Note over C,Ctrl: ── 인증 필요 요청 ──
+    C->>+F: Authorization: Bearer {token}
+    F->>F: 이메일 추출
+    F->>+R: findByEmail()
+    R-->>-F: UserDetails
+    F->>F: 서명 검증 + 만료 확인
 
-        alt ✅ 유효한 토큰
-            F->>SC: 인증 정보 저장
-            F->>-Ctrl: 요청 전달
-            Ctrl-->>C: 200 OK
-        else ❌ 만료 / 위조
-            F-->>C: 401 Unauthorized
-        end
+    alt 유효한 토큰
+        F->>SC: 인증 정보 저장
+        F->>-Ctrl: 요청 전달
+        Ctrl-->>C: 200 OK
+    else 만료 / 위조
+        F-->>C: 401 Unauthorized
     end
 ```
 
