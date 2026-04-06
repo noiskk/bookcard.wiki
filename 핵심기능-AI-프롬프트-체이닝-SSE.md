@@ -7,17 +7,26 @@
 단일 프롬프트로는 책 분석 → 요약 → 이미지를 한 번에 처리하기 어렵고 품질이 불안정합니다. 각 단계의 결과가 다음 단계의 입력이 되는 **4단계 체이닝** 방식을 사용합니다.
 
 ```mermaid
-graph TD
-    A["사용자 입력<br/>title / author / description"]
-    A --> B["1단계: analyzeBook<br/>GPT-4o"]
-    B --> C["BookAnalysis<br/>장르 · 분위기 · 테마 · 시각스타일"]
-    C --> D["2단계: generateSummary<br/>GPT-4o"]
-    C --> F["3단계: generateImagePrompt<br/>GPT-4o"]
-    D --> E["마케팅 문구 5개"]
-    E --> F
-    F --> G["영문 이미지 프롬프트"]
-    G --> H["4단계: generateImage<br/>Gemini"]
-    H --> I["로컬 저장<br/>/images/UUID.png"]
+flowchart TD
+    INPUT(["📥 사용자 입력\ntitle · author · description"])
+
+    subgraph CHAIN["🔗 4단계 프롬프트 체이닝"]
+        direction TB
+        S1["**1단계** · analyzeBook\n🤖 GPT-4o\n───────────────\n장르 · 분위기 · 테마 · 시각스타일"]
+        S2["**2단계** · generateSummary\n🤖 GPT-4o\n───────────────\n마케팅 문구 5개"]
+        S3["**3단계** · generateImagePrompt\n🤖 GPT-4o\n───────────────\n영문 이미지 프롬프트"]
+        S4["**4단계** · generateImage\n✨ Gemini\n───────────────\nBase64 이미지"]
+
+        S1 --> S2
+        S2 --> S3
+        S1 -.->|"분석 결과 재활용"| S3
+        S3 --> S4
+    end
+
+    SAVE(["💾 로컬 저장  /images/UUID.png"])
+
+    INPUT --> S1
+    S4    --> SAVE
 ```
 
 | 단계 | 모델 | 출력 |
@@ -46,19 +55,23 @@ String safePrompt = imagePrompt +
 
 ```mermaid
 sequenceDiagram
-    participant C as 클라이언트
-    participant T as Tomcat 워커
-    participant E as ExecutorService
+    participant C  as 클라이언트
+    participant T  as Tomcat 워커
+    participant E  as ExecutorService
+    participant AI as GPT-4o · Gemini
 
-    C->>T: POST /generate/stream
-    T->>T: SseEmitter 생성
-    T->>E: AI 작업 제출
-    T-->>C: SseEmitter 반환 (워커 해제)
-    E->>C: step:1 전송
-    E->>C: step:2 전송
-    E->>C: step:3 전송
-    E->>C: step:4 전송
-    E->>C: complete (북카드 데이터)
+    C->>+T: POST /generate/stream
+    Note over T: SseEmitter 생성<br/>SecurityContext 캡처
+    T->>E: AI 작업 제출 (비동기)
+    T-->>-C: SseEmitter 반환 ← 워커 즉시 해제
+
+    loop 4단계 체이닝
+        E->>AI: API 호출
+        AI-->>E: 결과 반환
+        E->>C: step 이벤트 (1 → 2 → 3 → 4)
+    end
+
+    E->>C: complete 이벤트 (북카드 데이터)
 ```
 
 Servlet 3.0 async API 덕분에 워커 스레드는 AI 작업이 완료될 때까지 점유되지 않습니다. 실제 AI 작업은 `ExecutorService` 별도 스레드에서 처리됩니다.
